@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Bill Generator</title>
+
+<!-- PDF Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI, Arial, sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#667eea,#764ba2);
+}
+
+.container{
+width:420px;
+background:white;
+padding:30px;
+border-radius:12px;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+h1,h2{
+text-align:center;
+margin-bottom:15px;
+color:#333;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:6px 0 12px 0;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+button{
+width:100%;
+padding:12px;
+border:none;
+border-radius:6px;
+background:#667eea;
+color:white;
+font-weight:bold;
+cursor:pointer;
+margin-top:5px;
+}
+
+button:hover{
+background:#5a67d8;
+}
+
+.deleteBtn{
+background:#ff4d4d;
+padding:5px 10px;
+font-size:12px;
+}
+
+.logout{
+background:#ff4d4d;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+}
+
+th{
+background:#667eea;
+color:white;
+padding:8px;
+}
+
+td{
+border:1px solid #ddd;
+padding:8px;
+text-align:center;
+}
+
+.total{
+text-align:center;
+margin-top:12px;
+font-size:18px;
+font-weight:bold;
+}
+
+.hidden{
+display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN / REGISTER -->
+
+<div class="container" id="authBox">
+
+<h1>Bill App</h1>
+
+<h2>Register</h2>
+
+<input type="text" id="regUser" placeholder="Username">
+<input type="password" id="regPass" placeholder="Password">
+
+<button onclick="register()">Create Account</button>
+
+<hr>
+
+<h2>Login</h2>
+
+<input type="text" id="loginUser" placeholder="Username">
+<input type="password" id="loginPass" placeholder="Password">
+
+<button onclick="login()">Login</button>
+
+</div>
+
+
+<!-- BILL GENERATOR -->
+
+<div class="container hidden" id="billBox">
+
+<h1>Bill Generator</h1>
+
+<input type="text" id="itemName" placeholder="Item Name">
+<input type="number" id="itemPrice" placeholder="Price">
+<input type="number" id="itemQuantity" placeholder="Quantity">
+
+<button onclick="addItem()">Add Item</button>
+
+<table id="billTable">
+
+<tr>
+<th>Item</th>
+<th>Price</th>
+<th>Qty</th>
+<th>Total</th>
+<th>Action</th>
+</tr>
+
+</table>
+
+<div class="total" id="grandTotal">Grand Total: ₹0</div>
+
+<button onclick="downloadPDF()">Download PDF</button>
+<button onclick="printBill()">Print Bill</button>
+<button class="logout" onclick="logout()">Logout</button>
+
+</div>
+
+
+<script>
+
+let grandTotal=0;
+
+/* REGISTER */
+
+function register(){
+
+let user=document.getElementById("regUser").value;
+let pass=document.getElementById("regPass").value;
+
+if(user==""||pass==""){
+alert("Fill all fields");
+return;
+}
+
+localStorage.setItem("username",user);
+localStorage.setItem("password",pass);
+
+alert("Account created");
+
+}
+
+
+/* LOGIN */
+
+function login(){
+
+let user=document.getElementById("loginUser").value;
+let pass=document.getElementById("loginPass").value;
+
+let savedUser=localStorage.getItem("username");
+let savedPass=localStorage.getItem("password");
+
+if(user===savedUser && pass===savedPass){
+
+document.getElementById("authBox").classList.add("hidden");
+document.getElementById("billBox").classList.remove("hidden");
+
+}else{
+
+alert("Invalid Login");
+
+}
+
+}
+
+
+/* ADD ITEM */
+
+function addItem(){
+
+let name=document.getElementById("itemName").value;
+let price=parseFloat(document.getElementById("itemPrice").value);
+let qty=parseInt(document.getElementById("itemQuantity").value);
+
+if(name==""||isNaN(price)||isNaN(qty)){
+alert("Enter valid details");
+return;
+}
+
+let total=price*qty;
+grandTotal+=total;
+
+let table=document.getElementById("billTable");
+let row=table.insertRow();
+
+row.insertCell(0).innerHTML=name;
+row.insertCell(1).innerHTML="₹"+price;
+row.insertCell(2).innerHTML=qty;
+row.insertCell(3).innerHTML="₹"+total;
+
+let action=row.insertCell(4);
+action.innerHTML='<button class="deleteBtn" onclick="deleteItem(this,'+total+')">Delete</button>';
+
+document.getElementById("grandTotal").innerHTML="Grand Total: ₹"+grandTotal;
+
+document.getElementById("itemName").value="";
+document.getElementById("itemPrice").value="";
+document.getElementById("itemQuantity").value="";
+
+}
+
+
+/* DELETE ITEM */
+
+function deleteItem(btn,total){
+
+let row=btn.parentNode.parentNode;
+row.remove();
+
+grandTotal-=total;
+
+document.getElementById("grandTotal").innerHTML="Grand Total: ₹"+grandTotal;
+
+}
+
+
+/* PRINT BILL */
+
+function printBill(){
+
+window.print();
+
+}
+
+
+/* DOWNLOAD PDF */
+
+function downloadPDF(){
+
+const { jsPDF } = window.jspdf;
+
+let doc=new jsPDF();
+
+doc.text("Bill Receipt",20,20);
+
+let y=40;
+
+let table=document.getElementById("billTable");
+
+for(let i=1;i<table.rows.length;i++){
+
+let item=table.rows[i].cells[0].innerText;
+let price=table.rows[i].cells[1].innerText;
+let qty=table.rows[i].cells[2].innerText;
+let total=table.rows[i].cells[3].innerText;
+
+doc.text(item+"  "+price+"  "+qty+"  "+total,20,y);
+
+y+=10;
+
+}
+
+doc.text("Grand Total: ₹"+grandTotal,20,y+10);
+
+doc.save("bill.pdf");
+
+}
+
+
+/* LOGOUT */
+
+function logout(){
+
+document.getElementById("billBox").classList.add("hidden");
+document.getElementById("authBox").classList.remove("hidden");
+
+}
+
+</script>
+
+</body>
+</html>
